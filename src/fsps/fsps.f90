@@ -474,6 +474,29 @@ contains
 
   end subroutine
 
+  subroutine free_speclib
+
+    ! Release the stellar spectral library. The stored SSPs are kept, but
+    ! no SSP can be built afterwards.
+
+    implicit none
+
+    if (allocated(speclib)) deallocate(speclib)
+
+  end subroutine
+
+  subroutine has_speclib(flag)
+
+    ! Return 1 if the stellar spectral library is in memory, else 0.
+
+    implicit none
+    integer, intent(out) :: flag
+
+    flag = 0
+    if (allocated(speclib)) flag = 1
+
+  end subroutine
+
   subroutine set_sfh_tab(ntab, age, sfr, met)
 
     ! Fill the sfh_tab array

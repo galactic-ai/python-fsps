@@ -584,6 +584,13 @@ class StellarPopulation(object):
             if self.params.dirtiness == 2 and key == _ssp_cache_key:
                 after = _ssp_cache_key
             elif self.params.dirtiness == 2:
+                # Raise before the stored SSPs are discarded.
+                if not driver.has_speclib():
+                    raise RuntimeError(
+                        "The SSP inputs differ from those of the stored SSPs, "
+                        "and new SSPs cannot be built because free_speclib "
+                        "released the spectral library."
+                    )
                 after = None if None in key else key
                 _ssp_cache_key = None
                 driver.set_ssp_params(*[self.params[k] for k in self.params.ssp_params])
@@ -897,6 +904,12 @@ class StellarPopulation(object):
                 "it. Use processes=1 to build them in this process."
             )
 
+        if not driver.has_speclib():
+            raise RuntimeError(
+                "build_ssps cannot build SSPs because free_speclib released "
+                "the spectral library."
+            )
+
         # Send this object's SSP parameters even if it has not changed them,
         # since another object may have changed the ones FSPS holds.
         self.params.dirtiness = 2
@@ -984,6 +997,22 @@ class StellarPopulation(object):
                 raise ValueError(f"{name}={i} is not an integer in [1, {n}]")
         return [int(i) for i in indices]
 
+    def free_speclib(self):
+        r"""
+        Release the stellar spectral library to save memory.
+
+        FSPS needs the library only to build SSPs and for ``isochrones``.
+        Call this once every SSP that later spectra need is built or stored.
+        ``get_spectrum`` and ``get_mags`` then work from the stored SSPs.
+
+        The library is shared by every ``StellarPopulation`` in the process,
+        and it cannot be loaded again. After the release, a change of the SSP
+        inputs, ``build_ssps`` and ``isochrones`` raise a ``RuntimeError``.
+        A spectrum that needs an SSP that is not stored makes FSPS stop the
+        process with exit code 1. Calling this again does nothing.
+        """
+        driver.free_speclib()
+
     @property
     def _csp_young_old(self):
         """Get the (unattenuated) young and old component spectra of the CSP
@@ -1065,6 +1094,12 @@ class StellarPopulation(object):
         :returns outspec:
             The spectrum of the star, in :math:`L_\odot/\mathrm{Hz}`
         """
+        if not driver.has_speclib():
+            raise RuntimeError(
+                "_get_stellar_spectrum cannot compute a stellar spectrum "
+                "because free_speclib released the spectral library."
+            )
+
         if zmet is not None:
             self.params["zmet"] = zmet
 
@@ -1112,6 +1147,12 @@ class StellarPopulation(object):
         """
         if self.isoc_library.decode("utf-8") == "bpss":
             raise ValueError("CMDs cannot be generated for the BPASS isochrones.")
+
+        if not driver.has_speclib():
+            raise RuntimeError(
+                "isochrones cannot compute the stellar spectra because "
+                "free_speclib released the spectral library."
+            )
 
         if self.params.dirty:
             self._compute_csp()

@@ -149,6 +149,12 @@ SUBROUTINE GETSPEC(pset,mact,logt,lbol,logg,phase,ffco,lmdot,wght,spec)
   !use the primary library for the rest of the isochrone
   ELSE
 
+     IF (.NOT.ALLOCATED(speclib)) THEN
+        WRITE(*,*) 'GETSPEC ERROR: the spectral library has been '//&
+             'released, so no new spectrum can be computed.'
+        STOP 1
+     ENDIF
+
      flag = flag+1
 
      !find the subgrid containing point i 
